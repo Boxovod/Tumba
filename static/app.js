@@ -368,6 +368,23 @@
 
   // --- API & Data Loader ---
   async function loadProducts() {
+    const savedProducts = localStorage.getItem('tumba_products');
+    if (savedProducts) {
+      try {
+        const parsed = JSON.parse(savedProducts);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          state.products = parsed;
+          renderCategories();
+          renderProducts();
+          updateCartUI();
+          updateUserUI();
+          return;
+        }
+      } catch (e) {
+        localStorage.removeItem('tumba_products');
+      }
+    }
+
     try {
       const res = await fetch('/api/products');
       if (res.ok) {
@@ -947,10 +964,26 @@
         showToast(data.error || 'Ошибка авторизации', 'error');
       }
     } catch (err) {
-      // Offline fallback for demo user
-      if (email === 'demo@tumba.ru' && password === 'password123') {
+      // Offline fallback for demo & admin users
+      if (email === 'admin@tumba.ru' && password === 'admin2026') {
+        const adminUser = {
+          id: 'usr_admin',
+          role: 'admin',
+          fullName: 'Администратор Салона',
+          email: 'admin@tumba.ru',
+          phone: '+7 (800) 555-35-35',
+          address: 'г. Москва, ул. Профсоюзная, д. 45',
+          consent152fz: { granted: true, grantedAt: '2026-12-01 09:00:00', ip: '127.0.0.1', docVersion: '2.0-2026' }
+        };
+        state.currentUser = adminUser;
+        localStorage.setItem('tumba_user', JSON.stringify(adminUser));
+        closeModal('auth-modal-backdrop');
+        updateUserUI();
+        showToast('Вход выполнен: Администратор (S-12)', 'success');
+      } else if (email === 'demo@tumba.ru' && password === 'password123') {
         const demoUser = {
           id: 'usr_demo',
+          role: 'customer',
           fullName: 'Иванов Иван Иванович',
           email: 'demo@tumba.ru',
           phone: '+7 (999) 123-45-67',
@@ -963,7 +996,7 @@
         updateUserUI();
         showToast('Вход выполнен (демо-режим)', 'success');
       } else {
-        showToast('Пользователь не найден', 'error');
+        showToast('Неверный email или пароль', 'error');
       }
     }
   }
@@ -1029,12 +1062,182 @@
 
   function updateUserUI() {
     const authBtnLabel = document.getElementById('auth-btn-label');
+    const adminBtn = document.getElementById('admin-btn');
     if (state.currentUser) {
       const firstName = state.currentUser.fullName.split(' ')[0] || 'Кабинет';
       if (authBtnLabel) authBtnLabel.innerText = firstName;
+      if (adminBtn) {
+        adminBtn.style.display = state.currentUser.role === 'admin' ? 'inline-flex' : 'none';
+      }
     } else {
       if (authBtnLabel) authBtnLabel.innerText = 'Войти';
+      if (adminBtn) adminBtn.style.display = 'none';
     }
+  }
+
+  function quickFillAdmin() {
+    const emailInput = document.getElementById('login-email');
+    const passInput = document.getElementById('login-password');
+    if (emailInput) emailInput.value = 'admin@tumba.ru';
+    if (passInput) passInput.value = 'admin2026';
+  }
+
+  // --- Admin Panel (S-12, S-13, S-14) ---
+  function openAdminPanel() {
+    if (!state.currentUser || state.currentUser.role !== 'admin') {
+      showToast('Доступ разрешён только администратору', 'error');
+      openModal('auth-modal-backdrop');
+      return;
+    }
+    resetAdminForm();
+    renderAdminStats();
+    renderAdminProducts();
+    openModal('admin-modal-backdrop');
+  }
+
+  function renderAdminStats() {
+    const statsEl = document.getElementById('admin-stats');
+    if (!statsEl) return;
+    const total = state.products.length;
+    const inStock = state.products.filter(p => p.stock === 'В наличии').length;
+    const orders = JSON.parse(localStorage.getItem('tumba_orders') || '[]').length;
+
+    statsEl.innerHTML = `
+      <div class="admin-stat-box"><span>Всего товаров</span><strong>${total}</strong></div>
+      <div class="admin-stat-box"><span>В наличии</span><strong>${inStock}</strong></div>
+      <div class="admin-stat-box"><span>Под заказ</span><strong>${total - inStock}</strong></div>
+      <div class="admin-stat-box"><span>Заказов (сессия)</span><strong>${orders}</strong></div>
+    `;
+  }
+
+  function renderAdminProducts() {
+    const listEl = document.getElementById('admin-products-list');
+    const countEl = document.getElementById('admin-products-count');
+    if (countEl) countEl.innerText = state.products.length;
+    if (!listEl) return;
+
+    listEl.innerHTML = state.products.map(p => `
+      <div class="admin-product-row">
+        <img src="${p.image}" alt="${p.title}" class="admin-product-thumb" onerror="this.src='https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=200&q=60'">
+        <div class="admin-product-info">
+          <div class="admin-product-title">${p.title}</div>
+          <div class="admin-product-meta">${p.category} • ${p.sku || 'SKU'} • <strong>${formatMoney(p.price)}</strong> • ${p.stock}</div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="window.app.editAdminProduct(${p.id})">Редактировать</button>
+      </div>
+    `).join('');
+  }
+
+  function editAdminProduct(productId) {
+    const product = state.products.find(p => p.id === productId);
+    if (!product) return;
+
+    document.getElementById('admin-product-id').value = product.id;
+    document.getElementById('admin-title').value = product.title;
+    document.getElementById('admin-category').value = product.category;
+    document.getElementById('admin-sku').value = product.sku || '';
+    document.getElementById('admin-price').value = product.price;
+    document.getElementById('admin-old-price').value = product.oldPrice || '';
+    document.getElementById('admin-stock').value = product.stock || 'В наличии';
+    document.getElementById('admin-dimensions').value = product.dimensions || '';
+    document.getElementById('admin-image').value = product.image || '';
+    document.getElementById('admin-description').value = product.description || '';
+
+    document.getElementById('admin-form-title').innerText = `Редактирование товара #${product.id} (S-14)`;
+    document.getElementById('admin-save-btn').innerText = 'Сохранить изменения';
+  }
+
+  function resetAdminForm() {
+    const form = document.getElementById('admin-product-form');
+    if (form) form.reset();
+    const idInput = document.getElementById('admin-product-id');
+    if (idInput) idInput.value = '';
+    const titleEl = document.getElementById('admin-form-title');
+    if (titleEl) titleEl.innerText = 'Добавить новый товар (S-13)';
+    const saveBtn = document.getElementById('admin-save-btn');
+    if (saveBtn) saveBtn.innerText = 'Добавить товар';
+  }
+
+  function saveAdminProduct(e) {
+    e.preventDefault();
+    if (!state.currentUser || state.currentUser.role !== 'admin') {
+      showToast('Недостаточно прав для изменения каталога', 'error');
+      return;
+    }
+
+    const editId = document.getElementById('admin-product-id').value;
+    const title = document.getElementById('admin-title').value.trim();
+    const category = document.getElementById('admin-category').value;
+    const sku = document.getElementById('admin-sku').value.trim() || `TUM-ADM-${Date.now().toString().slice(-4)}`;
+    const price = Number(document.getElementById('admin-price').value);
+    const oldPriceRaw = document.getElementById('admin-old-price').value;
+    const oldPrice = oldPriceRaw ? Number(oldPriceRaw) : null;
+    const stock = document.getElementById('admin-stock').value;
+    const dimensions = document.getElementById('admin-dimensions').value.trim();
+    const image = document.getElementById('admin-image').value.trim();
+    const description = document.getElementById('admin-description').value.trim();
+
+    if (!title || price <= 0) {
+      showToast('Укажите корректное название и положительную цену (R-10)', 'error');
+      return;
+    }
+
+    if (editId) {
+      const idx = state.products.findIndex(p => p.id === Number(editId));
+      if (idx !== -1) {
+        state.products[idx] = {
+          ...state.products[idx],
+          title,
+          category,
+          sku,
+          price,
+          oldPrice,
+          stock,
+          dimensions,
+          image,
+          description
+        };
+        showToast(`Товар «${title}» обновлён (S-14)`, 'success');
+      }
+    } else {
+      const nextId = state.products.reduce((max, p) => Math.max(max, p.id), 0) + 1;
+      const newProduct = {
+        id: nextId,
+        sku,
+        title,
+        category,
+        price,
+        oldPrice,
+        stock,
+        dimensions,
+        rating: 5.0,
+        reviewsCount: 1,
+        description,
+        specs: { 'Категория': category, 'Габариты': dimensions },
+        variations: [],
+        image
+      };
+      state.products.unshift(newProduct);
+      showToast(`Товар «${title}» добавлен в каталог (S-13)`, 'success');
+    }
+
+    localStorage.setItem('tumba_products', JSON.stringify(state.products));
+    renderCategories();
+    renderProducts();
+    renderAdminStats();
+    renderAdminProducts();
+    resetAdminForm();
+  }
+
+  function resetDemoProducts() {
+    localStorage.removeItem('tumba_products');
+    state.products = [...FALLBACK_PRODUCTS];
+    renderCategories();
+    renderProducts();
+    renderAdminStats();
+    renderAdminProducts();
+    resetAdminForm();
+    showToast('Каталог сброшен к исходным демо-данным', 'info');
   }
 
   function openProfileOrAuth() {
@@ -1255,6 +1458,12 @@
     handleLogin,
     handleRegister,
     handleLogout,
+    quickFillAdmin,
+    openAdminPanel,
+    editAdminProduct,
+    saveAdminProduct,
+    resetAdminForm,
+    resetDemoProducts,
     openProfileOrAuth,
     openModal,
     closeModal,

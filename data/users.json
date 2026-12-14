@@ -27,5 +27,21 @@
       "ip": "127.0.0.1",
       "docVersion": "2.0-2026"
     }
+  },
+  {
+    "id": "usr_admin",
+    "email": "admin@tumba.ru",
+    "password": "admin2026",
+    "role": "admin",
+    "fullName": "Администратор Салона",
+    "phone": "+7 (800) 555-35-35",
+    "address": "г. Москва, ул. Профсоюзная, д. 45",
+    "createdAt": "2026-12-01T09:00:00Z",
+    "consent152fz": {
+      "granted": true,
+      "grantedAt": "2026-12-01T09:00:00Z",
+      "ip": "127.0.0.1",
+      "docVersion": "2.0-2026"
+    }
   }
 ]

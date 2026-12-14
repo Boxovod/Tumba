@@ -41,6 +41,12 @@
       </div>
 
       <div class="header-actions">
+        <!-- Admin Panel Button (S-12, visible for admin role) -->
+        <button class="action-btn admin-nav-btn" id="admin-btn" title="Панель администратора" style="display: none;" onclick="window.app.openAdminPanel()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span class="action-btn-text">Админка</span>
+        </button>
+
         <!-- User Profile / Auth Button -->
         <button class="action-btn" id="auth-btn" title="Личный кабинет">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -339,7 +345,10 @@
           <input type="password" id="login-password" class="form-input" required placeholder="••••••••" value="password123">
         </div>
         <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-submit-btn">Войти</button>
-        <p class="auth-hint">Тестовый аккаунт: <code>demo@tumba.ru</code> / <code>password123</code></p>
+        <p class="auth-hint">Покупатель: <code>demo@tumba.ru</code> / <code>password123</code></p>
+        <p class="auth-hint">Администратор: <code>admin@tumba.ru</code> / <code>admin2026</code>
+          <button type="button" class="btn-text" style="margin-left: 6px; font-size: 0.8rem;" onclick="window.app.quickFillAdmin()">Подставить</button>
+        </p>
       </form>
 
       <!-- Register Form with 152-ФЗ Checkbox (S-05, S-06) -->
@@ -471,6 +480,104 @@
     </div>
   </div>
 
+  <!-- Admin Panel Modal (S-12, S-13, S-14) -->
+  <div class="modal-backdrop" id="admin-modal-backdrop">
+    <div class="modal modal-admin" id="admin-modal">
+      <button class="modal-close-btn" onclick="window.app.closeModal('admin-modal-backdrop')">&times;</button>
+      <div class="admin-header">
+        <div>
+          <span class="admin-role-badge">Роль: Администратор (S-12)</span>
+          <h2>Панель управления каталогом</h2>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="window.app.resetDemoProducts()">Сбросить демо-данные</button>
+      </div>
+
+      <div class="admin-stats" id="admin-stats">
+        <!-- Populated by app.js -->
+      </div>
+
+      <div class="admin-layout">
+        <!-- Add / Edit Product Form (S-13, S-14) -->
+        <form id="admin-product-form" class="admin-form-card" onsubmit="window.app.saveAdminProduct(event)">
+          <h3 id="admin-form-title">Добавить новый товар (S-13)</h3>
+          <input type="hidden" id="admin-product-id" value="">
+
+          <div class="form-group">
+            <label for="admin-title">Название товара *</label>
+            <input type="text" id="admin-title" class="form-input" required placeholder="Например: Комод «Сканди»">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="admin-category">Категория *</label>
+              <select id="admin-category" class="form-select" required>
+                <option value="Диваны">Диваны</option>
+                <option value="Столы">Столы</option>
+                <option value="Шкафы">Шкафы</option>
+                <option value="Кресла">Кресла</option>
+                <option value="Стулья">Стулья</option>
+                <option value="Тумбы">Тумбы</option>
+                <option value="Кровати">Кровати</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="admin-sku">Артикул (SKU)</label>
+              <input type="text" id="admin-sku" class="form-input" placeholder="TUM-NEW-01">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="admin-price">Цена, ₽ *</label>
+              <input type="number" id="admin-price" class="form-input" required min="100" step="100" placeholder="24900">
+            </div>
+            <div class="form-group">
+              <label for="admin-old-price">Старая цена, ₽</label>
+              <input type="number" id="admin-old-price" class="form-input" min="0" step="100" placeholder="29900">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="admin-stock">Наличие *</label>
+              <select id="admin-stock" class="form-select" required>
+                <option value="В наличии">В наличии</option>
+                <option value="Под заказ">Под заказ</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="admin-dimensions">Габариты *</label>
+              <input type="text" id="admin-dimensions" class="form-input" required placeholder="120 × 45 × 80 см">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="admin-image">Ссылка на изображение (URL) *</label>
+            <input type="url" id="admin-image" class="form-input" required placeholder="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1000&q=80">
+          </div>
+
+          <div class="form-group">
+            <label for="admin-description">Описание *</label>
+            <textarea id="admin-description" class="form-input" rows="3" required placeholder="Краткое описание материалов и особенностей..."></textarea>
+          </div>
+
+          <div class="admin-form-actions">
+            <button type="submit" class="btn btn-primary" id="admin-save-btn">Добавить товар</button>
+            <button type="button" class="btn btn-outline" id="admin-reset-btn" onclick="window.app.resetAdminForm()">Очистить</button>
+          </div>
+        </form>
+
+        <!-- Products List for Editing (S-14) -->
+        <div class="admin-list-card">
+          <h3>Товары в каталоге (<span id="admin-products-count">0</span>)</h3>
+          <div class="admin-products-list" id="admin-products-list">
+            <!-- Populated by app.js -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toast-container"></div>
 
@@ -506,7 +613,7 @@
           <li><span>Команда: ИСП (5 человек)</span></li>
           <li><span>Итерация 1: Каталог, фильтры, карточка</span></li>
           <li><span>Итерация 2: ЛК, корзина, чекаут, вариации</span></li>
-          <li><span>Итерация 3: Админ-панель (в плане)</span></li>
+          <li><span>Итерация 3: Админ-панель, интеграция, тесты</span></li>
           <li><span>Дедлайн MVP: 15.12.2026</span></li>
         </ul>
       </div>
