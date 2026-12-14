@@ -57,6 +57,18 @@ class TestTumbaMVP(unittest.TestCase):
         ):
             self.assertIn(symbol, js, f"Не найдена функция {symbol} в app.js")
 
+    def test_release_acceptance_docs(self):
+        """Проверка S-20: наличие и непустота приёмочных материалов Итерации 4."""
+        for doc_name in (
+            "Инструкция администратора.md",
+            "Акт сдачи-приемки работ.md",
+            "Отчёт по Итерации 4.md",
+            "Журнал изменений (Change Log) проекта Tumba — Итерация 4.md",
+        ):
+            doc_path = ROOT / doc_name
+            self.assertTrue(doc_path.exists(), f"Отсутствует приёмочный документ: {doc_name}")
+            self.assertGreater(len(doc_path.read_text(encoding="utf-8").strip()), 100)
+
 
 if __name__ == "__main__":
     unittest.main()
